@@ -498,7 +498,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:560px}
 .ap-msg{background:var(--surface2);border-radius:8px;padding:6px 8px;margin-top:4px;white-space:pre-wrap}
 .ap-f{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink2)}.ap-f select{padding:6px 8px;border-radius:8px;border:1px solid #d6ddd9;font-size:14px}
 /* 入団案内ページ */
-body.join-mode .tabs-wrap,body.join-mode .nav-wrap,body.join-mode #fab,body.join-mode #fySel{display:none !important}
+body.join-mode .tabs-wrap,body.join-mode .nav-wrap,body.join-mode #fab,body.join-mode #fySel,body.join-mode #demoBar{display:none !important}
 body.join-mode main{padding-bottom:40px}
 .join{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 .jhero{position:relative;overflow:hidden;border-radius:22px;padding:28px 20px 26px;text-align:center;color:#fff;
@@ -2674,7 +2674,8 @@ const DEFAULT_JOIN_TEXT = [
 let joinState = null;
 async function openJoinPage(opts){
   opts = opts || {};
-  S.mode = 'join'; joinState = {locked: !!opts.locked, sent: false, info: null};
+  // fromApp：管理者が「ページを見る」で開いたときだけ、日程・結果へ戻るボタンを出す（QRコードから来た人には出さない）
+  S.mode = 'join'; joinState = {locked: !!opts.locked, fromApp: !!opts.fromApp && !!S.loaded, sent: false, info: null};
   closeModal(); document.body.classList.add('join-mode'); renderJoin(); window.scrollTo({top: 0});
   try { joinState.info = await API.joinInfo(); S.joinFlyers = joinState.info.flyers || []; }
   catch(e){ joinState.info = {joinText: '', flyers: [], err: errMsg(e)}; }
@@ -2729,7 +2730,7 @@ function renderJoin(inApp){
       <p class="mnote">入力いただいた内容は、団のスタッフにだけ届きます。<b>*</b> は必須です。</p>
       <div class="form">
         <div class="fld"><label>お子さまのお名前 <b class="req">*</b></label><input id="jName" autocomplete="off" placeholder="例：坂祝 太郎"></div>
-        <div class="fld"><label>学年 <b class="req">*</b></label><select id="jGrade"><option value="">選んでください</option>${['年少', '年中', '年長', '小学1年', '小学2年', '小学3年', '小学4年', '小学5年', '小学6年', 'その他'].map(g => `<option>${g}</option>`).join('')}</select></div>
+        <div class="fld"><label>学年 <b class="req">*</b></label><select id="jGrade"><option value="">選んでください</option>${['年長', '小学1年', '小学2年', '小学3年', '小学4年', '小学5年', '小学6年'].map(g => `<option>${g}</option>`).join('')}</select></div>
         <div class="fld"><label>保護者のお名前</label><input id="jParent" autocomplete="name" placeholder="例：坂祝 花子"></div>
         <div class="fld"><label>連絡先（電話番号またはメール） <b class="req">*</b></label><input id="jContact" autocomplete="tel" placeholder="例：090-1234-5678"></div>
         <div class="fld full"><label>ご希望</label><div class="seg" id="jTrial">${['体験に参加したい', '話を聞きたい', '入団したい'].map((t, i) => `<button type="button" data-v="${t}" class="${i === 0 ? 'on' : ''}">${t}</button>`).join('')}</div></div>
@@ -2742,8 +2743,8 @@ function renderJoin(inApp){
     ${inApp ? `<div class="jshare"><b>👪 お友だちに紹介してください</b><small>このページ（入団案内・申し込みフォーム）は、日程・結果は見えないURLで送れます。</small>
         <div class="lk-btns">${joinUrl() ? `<a class="btn line" target="_blank" rel="noopener" href="${esc(lineHref('坂祝サッカースポーツ少年団で一緒にサッカーしませんか？⚽\n無料体験を実施中です。くわしくはこちら👇\n' + joinUrl()))}">💬 LINEで紹介する</a>` : ''}
         <button class="btn" id="jCopyUrl">📋 URLをコピー</button></div></div>`
-    : joinState.locked ? `<div class="jmember">👪 <b>団員・保護者の方へ</b><br>試合日程・結果・出欠は「メンバー用URL」から開けます。URLは団のLINEグループでお知らせしています。</div>`
-      : `<div class="jback"><button class="btn" data-act="join-leave">← 日程・結果のページへ</button></div>`}
+    : joinState.fromApp ? `<div class="jback"><button class="btn" data-act="join-leave">← 管理者画面に戻る</button></div>`
+      : `<div class="jmember">👪 <b>団員・保護者の方へ</b><br>試合日程・結果・出欠は「メンバー用URL」から開けます。URLは団のLINEグループでお知らせしています。</div>`}
   </div>`;
   const cu = $('#jCopyUrl'); if (cu) cu.onclick = () => copyText(joinUrl(), '入団案内のURLをコピーしました');
   // 練習日程表：月の切り替えと、画面への表示（PDFはページごとに画像にする）
@@ -2955,7 +2956,7 @@ document.addEventListener('click', async e => {
   if (a === 'players') return openPlayers();
   if (a === 'links') return openLinks();
   if (a === 'applicants') return openApplicants();
-  if (a === 'join-open') return openJoinPage();
+  if (a === 'join-open') return openJoinPage({fromApp: true});
   if (a === 'join-leave') return startApp();
   if (a === 'as-user') return switchView(true);
   if (a === 'att-copy') return copyAttendance(t);
